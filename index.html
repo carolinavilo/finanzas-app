@@ -8363,14 +8363,7 @@ document.addEventListener('click', e => {
 // ─── CARGA RÁPIDA DE GASTO ───
 let _qaCat = null, _qaCuenta = null;
 function qaOpen(){
-  const sharedCats = (()=>{try{return JSON.parse(localStorage.getItem('shared_categorias')||'[]');}catch(e){return[];}})();
-  const catsBase = Object.entries(CAT_ICONS);
-  const catsAdmin = sharedCats.filter(c=>!Object.keys(CAT_ICONS).some(k=>k.toUpperCase()===c.toUpperCase())).map(c=>[c,getIconForCat(c)]);
-  const vistas=new Set(); const cats=[];
-  [...catsBase,...catsAdmin].forEach(([cat,icon])=>{
-    const key=(cat||'').toUpperCase().trim();
-    if(!vistas.has(key)){vistas.add(key);cats.push([cat,icon]);}
-  });
+  const cats = getCatsGasto().map(cat => [cat, getIconForCat(cat)]);
   document.getElementById('qa-cat-grid').innerHTML = cats.map(([cat, icon]) =>
     `<button type="button" class="mob-cat-btn" onclick="qaSelectCat('${cat.replace(/'/g,"\\'")}','${icon}')"><span class="ci">${icon}</span>${cat}</button>`
   ).join('');
