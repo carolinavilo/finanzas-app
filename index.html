@@ -30,8 +30,8 @@
   --radius-card:16px;
 }
 .light{
-  --bg:#f0ede8;--sidebar:#ffffff;--card:#ffffff;--card2:#f5f3ef;
-  --text:#1a1a1a;--text2:#6b7280;--border:#e5e0d8;
+  --bg:#f3f4f6;--sidebar:#ffffff;--card:#ffffff;--card2:#eef0f3;
+  --text:#1a1a1a;--text2:#6b7280;--border:#e2e5ea;
   --shadow:0 1px 3px rgba(0,0,0,.04),0 4px 12px rgba(0,0,0,.06);
   --shadow-md:0 4px 8px rgba(0,0,0,.06),0 12px 28px rgba(0,0,0,.10);
   --radius-card:16px;
@@ -371,8 +371,8 @@ input[type=checkbox]{width:auto;margin-right:5px}
   .form-row .form-group{min-width:unset;flex:unset;width:100%}
   .modal{width:100%;max-width:100%;border-radius:22px 22px 0 0;position:fixed;bottom:0;left:0;right:0;max-height:90vh;padding:20px 18px calc(20px + env(safe-area-inset-bottom, 0px))}
   .modal-overlay{align-items:flex-end}
-  #modal-pagar-recurrente,#modal-nuevo-recurrente{align-items:center}
-  #modal-pagar-recurrente .modal,#modal-nuevo-recurrente .modal{position:relative;bottom:auto;left:auto;right:auto;border-radius:16px;max-width:360px;width:calc(100% - 32px)}
+  #modal-pagar-recurrente,#modal-nuevo-recurrente,#qa-overlay{align-items:center}
+  #modal-pagar-recurrente .modal,#modal-nuevo-recurrente .modal,#qa-overlay .modal{position:relative;bottom:auto;left:auto;right:auto;border-radius:16px;max-width:360px;width:calc(100% - 32px)}
   .page-header{flex-direction:column;gap:10px}
   .page-header .btn{align-self:flex-start}
   .inv-card{flex-direction:column;align-items:flex-start}
@@ -686,7 +686,7 @@ input[type=checkbox]{width:auto;margin-right:5px}
 
 <!-- DASHBOARD -->
 <div id="section-dashboard" class="section active">
-  <div class="page-header"><div class="page-header-left"><h2 id="dash-greeting">Dashboard</h2><p id="dash-sub"></p></div><div class="page-header-right" style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn btn-primary" onclick="navMob('gastos');setTimeout(()=>{const el=document.getElementById('g-desc');if(el)el.focus();},200)">＋ Registrar gasto</button><button class="btn btn-primary" style="background:var(--accent2)" onclick="navMob('ingresos');setTimeout(()=>{const el=document.getElementById('i-desc');if(el)el.focus();},200)">＋ Registrar ingreso</button></div></div>
+  <div class="page-header"><div class="page-header-left"><h2 id="dash-greeting">Dashboard</h2><p id="dash-sub"></p></div><div class="page-header-right" style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn btn-primary" onclick="qaOpen()">＋ Registrar gasto</button><button class="btn btn-primary" style="background:var(--accent2)" onclick="navMob('ingresos');setTimeout(()=>{const el=document.getElementById('i-desc');if(el)el.focus();},200)">＋ Registrar ingreso</button></div></div>
   <div id="dash-alerts"></div>
   <div class="cards-grid-8" id="dash-cards"></div>
   <div id="dash-sortable">
@@ -1410,6 +1410,34 @@ input[type=checkbox]{width:auto;margin-right:5px}
 
 <!-- BOTÓN FLOTANTE IA -->
 <button id="ai-fab" onclick="toggleAIPanel()" title="Asistente IA">🤖</button>
+
+<!-- MODAL CARGA RÁPIDA DE GASTO -->
+<div class="modal-overlay" id="qa-overlay" style="display:none" onclick="if(event.target===this)qaClose()">
+  <div class="modal" style="max-width:380px">
+    <div id="qa-step1">
+      <div class="panel-title">¿En qué gastaste?</div>
+      <div class="mob-cat-grid" id="qa-cat-grid" style="margin-top:12px"></div>
+      <div style="text-align:center;margin-top:10px">
+        <a href="javascript:void(0)" onclick="qaClose();navMob('gastos');setTimeout(()=>{const el=document.getElementById('g-desc');if(el)el.focus();},200)" style="font-size:12px;color:var(--text2)">Cargar con más detalle (cuotas, tarjeta) →</a>
+      </div>
+    </div>
+    <div id="qa-step2" style="display:none">
+      <div style="display:flex;align-items:center;gap:8px;margin-bottom:14px">
+        <button onclick="qaBack()" style="background:none;border:none;cursor:pointer;color:var(--text2);font-size:18px;padding:0 4px 0 0">←</button>
+        <span id="qa-step2-icon" style="font-size:20px"></span>
+        <span id="qa-step2-cat" style="font-size:14px;font-weight:700"></span>
+      </div>
+      <div style="text-align:center;padding:14px 0;border-bottom:1px solid var(--border);margin-bottom:16px">
+        <input type="number" id="qa-monto" inputmode="decimal" placeholder="0" style="border:none;background:none;outline:none;text-align:center;font-size:32px;font-weight:700;color:var(--text);width:100%"/>
+      </div>
+      <div class="form-group" style="margin-bottom:14px">
+        <label>Cuenta</label>
+        <div class="tipo-pago-selector" id="qa-cuenta-selector"></div>
+      </div>
+      <button class="btn btn-primary" style="width:100%;padding:13px" onclick="qaSave()">Guardar gasto</button>
+    </div>
+  </div>
+</div>
 
 <!-- PANEL CHAT IA -->
 <div id="ai-panel">
@@ -8331,6 +8359,68 @@ document.addEventListener('click', e => {
     return;
   }
 });
+
+// ─── CARGA RÁPIDA DE GASTO ───
+let _qaCat = null, _qaCuenta = null;
+function qaOpen(){
+  const sharedCats = (()=>{try{return JSON.parse(localStorage.getItem('shared_categorias')||'[]');}catch(e){return[];}})();
+  const catsBase = Object.entries(CAT_ICONS);
+  const catsAdmin = sharedCats.filter(c=>!Object.keys(CAT_ICONS).some(k=>k.toUpperCase()===c.toUpperCase())).map(c=>[c,getIconForCat(c)]);
+  const vistas=new Set(); const cats=[];
+  [...catsBase,...catsAdmin].forEach(([cat,icon])=>{
+    const key=(cat||'').toUpperCase().trim();
+    if(!vistas.has(key)){vistas.add(key);cats.push([cat,icon]);}
+  });
+  document.getElementById('qa-cat-grid').innerHTML = cats.map(([cat, icon]) =>
+    `<button type="button" class="mob-cat-btn" onclick="qaSelectCat('${cat.replace(/'/g,"\\'")}','${icon}')"><span class="ci">${icon}</span>${cat}</button>`
+  ).join('');
+  document.getElementById('qa-step1').style.display = '';
+  document.getElementById('qa-step2').style.display = 'none';
+  document.getElementById('qa-overlay').style.display = 'flex';
+}
+function qaClose(){
+  document.getElementById('qa-overlay').style.display = 'none';
+}
+function qaSelectCat(cat, icon){
+  _qaCat = cat;
+  document.getElementById('qa-step2-icon').textContent = icon;
+  document.getElementById('qa-step2-cat').textContent = cat;
+  const cuentas = (S.cuentas||[]).filter(c=>c.activa!==false);
+  const opciones = [{id:'efectivo',nombre:'Efectivo'}, ...cuentas];
+  _qaCuenta = opciones[0]?.id;
+  const sel = document.getElementById('qa-cuenta-selector');
+  sel.innerHTML = opciones.map((o,i)=>
+    `<button type="button" class="tipo-btn${i===0?' active':''}" onclick="qaSelectCuenta('${o.id}',this)">${esc(o.nombre)}</button>`
+  ).join('');
+  document.getElementById('qa-step1').style.display = 'none';
+  document.getElementById('qa-step2').style.display = '';
+  document.getElementById('qa-monto').value = '';
+  document.getElementById('qa-monto').focus();
+}
+function qaSelectCuenta(id, el){
+  _qaCuenta = id;
+  el.parentElement.querySelectorAll('.tipo-btn').forEach(b=>b.classList.remove('active'));
+  el.classList.add('active');
+}
+function qaBack(){
+  document.getElementById('qa-step1').style.display = '';
+  document.getElementById('qa-step2').style.display = 'none';
+}
+function qaSave(){
+  const monto = +document.getElementById('qa-monto').value || 0;
+  if(!monto){ document.getElementById('qa-monto').focus(); return; }
+  const esEfectivo = _qaCuenta === 'efectivo';
+  S.gastos.push({
+    id: uid(), fecha: today(), descripcion: _qaCat, categoria: _qaCat, monto,
+    tipo: esEfectivo ? 'efectivo' : 'debito',
+    cuentaId: esEfectivo ? null : _qaCuenta,
+    subcategoria: '', tarjetaId: null, notas: '', recurrente: false, creadoEn: new Date().toISOString()
+  });
+  save();
+  qaClose();
+  refreshDashIfVisible();
+  showToast('✅ Gasto guardado');
+}
 
 document.addEventListener('DOMContentLoaded', async () => {
   applyTheme();
