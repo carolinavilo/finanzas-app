@@ -158,6 +158,22 @@ input[type=checkbox]{width:auto;margin-right:5px}
 .modal-overlay{display:none;position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:200;align-items:center;justify-content:center;backdrop-filter:blur(3px)}
 .modal-overlay.open{display:flex}
 .modal{background:var(--card);border:1px solid var(--border);border-radius:20px;padding:26px;width:540px;max-width:95vw;max-height:90vh;overflow-y:auto;box-shadow:var(--shadow-md)}
+#qa-overlay .modal{overflow-x:hidden}
+#qa-cat-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:12px 0 4px}
+#qa-cat-grid .mob-cat-btn{min-width:0;background:var(--card2);border:2px solid var(--border);border-radius:14px;padding:10px 4px 8px;cursor:pointer;font-size:10px;font-weight:700;color:var(--text2);text-align:center;display:flex;flex-direction:column;align-items:center;gap:3px;overflow-wrap:anywhere;line-height:1.2;-webkit-tap-highlight-color:transparent;transition:.12s}
+#qa-cat-grid .mob-cat-btn:hover{border-color:var(--accent);color:var(--accent)}
+#qa-cat-grid .mob-cat-btn .ci{font-size:20px;line-height:1}
+#qa-subcat-selector{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+.qa-chip{background:var(--card2);border:1.5px solid var(--border);border-radius:20px;padding:7px 12px;font-size:12px;font-weight:600;color:var(--text);cursor:pointer;max-width:100%;overflow-wrap:anywhere;-webkit-tap-highlight-color:transparent}
+.qa-chip.active{border-color:var(--accent);background:var(--accent-light);color:var(--accent)}
+#qa-cat-grid.editing .mob-cat-btn{border-style:dashed;border-color:var(--accent)}
+#qa-monto::-webkit-inner-spin-button,#qa-monto::-webkit-outer-spin-button{-webkit-appearance:none;margin:0}
+#qa-monto{-moz-appearance:textfield}
+#qa-icon-grid{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:4px;max-height:260px;overflow-y:auto;overflow-x:hidden;padding-right:2px}
+.qa-icon-group{grid-column:1/-1;font-size:11px;font-weight:700;color:var(--text2);text-transform:uppercase;letter-spacing:.4px;margin:8px 0 2px}
+.qa-icon-group:first-child{margin-top:0}
+#qa-icon-grid button{background:none;border:1.5px solid transparent;border-radius:8px;font-size:20px;padding:4px 0;cursor:pointer}
+#qa-icon-grid button.active{border-color:var(--accent);background:var(--accent-light)}
 .modal-header{display:flex;justify-content:space-between;align-items:center;margin-bottom:20px}
 .modal-header h3{font-size:16px;font-weight:700;letter-spacing:-.2px}
 .modal-close{background:none;border:none;color:var(--text2);cursor:pointer;font-size:20px;line-height:1}
@@ -1415,10 +1431,29 @@ input[type=checkbox]{width:auto;margin-right:5px}
 <div class="modal-overlay" id="qa-overlay" style="display:none" onclick="if(event.target===this)qaClose()">
   <div class="modal" style="max-width:380px">
     <div id="qa-step1">
-      <div class="panel-title">¿En qué gastaste?</div>
+      <div style="display:flex;align-items:center;justify-content:space-between;gap:8px">
+        <div class="panel-title" id="qa-step1-title">¿En qué gastaste?</div>
+        <button type="button" id="qa-edit-toggle" onclick="qaToggleEditIconos()" style="background:none;border:1px solid var(--border);border-radius:8px;padding:5px 10px;font-size:11px;font-weight:600;color:var(--text2);cursor:pointer;white-space:nowrap">✏️ Editar íconos</button>
+      </div>
       <div class="mob-cat-grid" id="qa-cat-grid" style="margin-top:12px"></div>
       <div style="text-align:center;margin-top:10px">
         <a href="javascript:void(0)" onclick="qaClose();navMob('gastos');setTimeout(()=>{const el=document.getElementById('g-desc');if(el)el.focus();},200)" style="font-size:12px;color:var(--text2)">Cargar con más detalle (cuotas, tarjeta) →</a>
+      </div>
+    </div>
+    <div id="qa-step-icon" style="display:none">
+      <div style="display:flex;align-items:center;gap:8px;margin-bottom:12px">
+        <button onclick="qaIconBack()" style="background:none;border:none;cursor:pointer;color:var(--text2);font-size:18px;padding:0 4px 0 0">←</button>
+        <span style="font-size:14px;font-weight:700">Ícono para <span id="qa-icon-cat"></span></span>
+      </div>
+      <div style="text-align:center;font-size:40px;margin-bottom:10px" id="qa-icon-preview"></div>
+      <div id="qa-icon-grid"></div>
+      <div class="form-group" style="margin:12px 0">
+        <label>O pegá cualquier emoji</label>
+        <input type="text" id="qa-icon-input" maxlength="8" placeholder="🙂" oninput="qaIconPreview(this.value)" style="font-size:22px;text-align:center"/>
+      </div>
+      <div style="display:flex;gap:8px">
+        <button class="btn btn-neutral" style="flex:1;padding:11px" onclick="qaIconReset()">Restablecer</button>
+        <button class="btn btn-primary" style="flex:1;padding:11px" onclick="qaIconSave()">Guardar ícono</button>
       </div>
     </div>
     <div id="qa-step2" style="display:none">
@@ -1429,6 +1464,10 @@ input[type=checkbox]{width:auto;margin-right:5px}
       </div>
       <div style="text-align:center;padding:14px 0;border-bottom:1px solid var(--border);margin-bottom:16px">
         <input type="number" id="qa-monto" inputmode="decimal" placeholder="0" style="border:none;background:none;outline:none;text-align:center;font-size:32px;font-weight:700;color:var(--text);width:100%"/>
+      </div>
+      <div class="form-group" id="qa-subcat-wrap" style="display:none;margin-bottom:14px">
+        <label>Subcategoría</label>
+        <div id="qa-subcat-selector"></div>
       </div>
       <div class="form-group" style="margin-bottom:14px">
         <label>Cuenta</label>
@@ -2554,6 +2593,7 @@ const _iconMap={
 };
 function getIconForCat(cat){
   const key=(cat||'').toUpperCase().trim();
+  if(typeof S!=='undefined'&&S?.catIconos?.[key])return S.catIconos[key];
   if(_iconMap[key])return _iconMap[key];
   const match=Object.keys(_iconMap).find(k=>key.includes(k)||k.includes(key));
   if(match)return _iconMap[match];
@@ -2616,6 +2656,7 @@ function _applyGuards(p){
   if(!p.config)p.config={tema:'light',colorTheme:'verde'};
   if(!p.config.colorTheme)p.config.colorTheme='verde';
   if(!p.catColores)p.catColores={};
+  if(!p.catIconos)p.catIconos={};
   if(!p.comprasCuotas)p.comprasCuotas=[];
   if(!p.cuentas)p.cuentas=[];
   if(!p.transferencias)p.transferencias=[];
@@ -8361,34 +8402,113 @@ document.addEventListener('click', e => {
 });
 
 // ─── CARGA RÁPIDA DE GASTO ───
-let _qaCat = null, _qaCuenta = null;
-function qaOpen(){
-  const cats = getCatsGasto().map(cat => [cat, getIconForCat(cat)]);
-  document.getElementById('qa-cat-grid').innerHTML = cats.map(([cat, icon]) =>
-    `<button type="button" class="mob-cat-btn" onclick="qaSelectCat('${cat.replace(/'/g,"\\'")}','${icon}')"><span class="ci">${icon}</span>${cat}</button>`
+let _qaCat = null, _qaCuenta = null, _qaSubcat = '', _qaSubs = [], _qaCats = [], _qaEditIconos = false, _qaIconCat = null, _qaIconSel = '';
+const QA_EMOJIS = {
+  'Comida':['🍔','🍕','🌮','🌯','🥗','🍣','🍜','🍝','🥩','🍗','🥪','🥐','🍞','🧀','🥚','🥦','🥕','🍎','🍌','🍓','🍇','🍰','🍦','🍫','🍪','☕','🧉','🍵','🧃','🥤','🍺','🍷','🥂','🍾','🛒','🧺','🍽️','🥡'],
+  'Transporte':['🚗','🚙','🏎️','🛵','🏍️','🚲','🛴','🚌','🚎','🚕','🚖','🚇','🚆','🚂','✈️','🛫','🚢','⛴️','⛽','🅿️','🛞','🔑','🚦','🛣️','🗺️','🧳'],
+  'Casa':['🏠','🏡','🏢','🏘️','🛋️','🛏️','🚪','🪑','🛁','🚿','🚽','🧹','🧺','🧼','🧽','🪣','🧴','🔌','💡','🔥','💧','📶','🔧','🔨','🪛','🧰','🪴','🌱','🗑️'],
+  'Salud':['💊','💉','🩺','🩹','🏥','🦷','👓','🧠','❤️','🩸','🧘','💆','💇','💅','🧖','🏋️','💪','🤸','🏃','🚴','🏊','⚽','🏀','🎾','🏐','⛳','🥊','🧗'],
+  'Ropa':['👕','👔','👗','👖','🩳','👚','🧥','🥼','🩱','👙','🧦','🧤','🧣','👟','👞','👠','👢','🩴','👜','👛','🎒','💼','👒','🧢','💍','⌚','🕶️','💄','✂️','🪒'],
+  'Ocio':['🎬','🍿','🎮','🕹️','🎵','🎧','🎤','🎸','🎹','🎨','🖌️','📷','📺','🎭','🎟️','🎫','🎪','🎳','🎲','🧩','📚','📖','🎉','🎊','🎁','🎈','🏖️','⛺','🏕️','🗽','🎢'],
+  'Familia':['👶','🧒','👧','👦','👩','👨','👵','👴','👪','🍼','🧸','🪀','🐶','🐱','🐾','🐟','🐦','🐰','🐴','🦴','💐','🌹'],
+  'Plata':['💰','💵','💸','💳','🪙','🏦','🧾','📈','📉','📊','💹','🏧','🧮','🐷','💎','🛡️','📝','📄','✉️'],
+  'Trabajo':['💼','💻','🖥️','⌨️','🖨️','📱','☎️','📞','🗂️','📁','📎','✏️','🖊️','📐','🎓','🏫','📦','🚚','🏪','🏬','🏭','⚙️'],
+  'Otros':['⭐','✨','🔥','❄️','☀️','🌙','🌈','⚡','🎯','📌','🏷️','🔔','❓','❗','✅','❌','🔴','🟠','🟡','🟢','🔵','🟣','⚫','⚪','🟤','🙂','😍','🤑','🙏','👍']
+};
+function _qaRenderCats(){
+  _qaCats = getCatsGasto();
+  const grid = document.getElementById('qa-cat-grid');
+  grid.classList.toggle('editing', _qaEditIconos);
+  grid.innerHTML = _qaCats.map((cat,i) =>
+    `<button type="button" class="mob-cat-btn" onclick="qaCatClick(${i})"><span class="ci">${getIconForCat(cat)}</span>${esc(cat)}</button>`
   ).join('');
-  document.getElementById('qa-step1').style.display = '';
-  document.getElementById('qa-step2').style.display = 'none';
+  document.getElementById('qa-step1-title').textContent = _qaEditIconos ? 'Tocá una categoría' : '¿En qué gastaste?';
+  document.getElementById('qa-edit-toggle').textContent = _qaEditIconos ? '✓ Listo' : '✏️ Editar íconos';
+}
+function _qaShow(step){
+  ['qa-step1','qa-step2','qa-step-icon'].forEach(id=>document.getElementById(id).style.display = id===step ? '' : 'none');
+}
+function qaOpen(){
+  _qaEditIconos = false;
+  _qaRenderCats();
+  _qaShow('qa-step1');
   document.getElementById('qa-overlay').style.display = 'flex';
 }
 function qaClose(){
   document.getElementById('qa-overlay').style.display = 'none';
 }
+function qaToggleEditIconos(){
+  _qaEditIconos = !_qaEditIconos;
+  _qaRenderCats();
+}
+function qaCatClick(i){
+  const cat = _qaCats[i];
+  if(_qaEditIconos) qaOpenIconPicker(cat);
+  else qaSelectCat(cat, getIconForCat(cat));
+}
+function qaOpenIconPicker(cat){
+  _qaIconCat = cat;
+  _qaIconSel = getIconForCat(cat);
+  document.getElementById('qa-icon-cat').textContent = cat;
+  document.getElementById('qa-icon-input').value = '';
+  document.getElementById('qa-icon-grid').innerHTML = Object.entries(QA_EMOJIS).map(([grupo, emojis]) =>
+    `<div class="qa-icon-group">${grupo}</div>` +
+    emojis.map(e => `<button type="button" onclick="qaIconPreview('${e}')">${e}</button>`).join('')
+  ).join('');
+  qaIconPreview(_qaIconSel);
+  _qaShow('qa-step-icon');
+}
+function qaIconPreview(e){
+  e = (e||'').trim();
+  if(!e) return;
+  _qaIconSel = e;
+  document.getElementById('qa-icon-preview').textContent = e;
+  document.querySelectorAll('#qa-icon-grid button').forEach(b=>b.classList.toggle('active', b.textContent===e));
+}
+function qaIconSave(){
+  if(!S.catIconos) S.catIconos = {};
+  S.catIconos[_qaIconCat.toUpperCase().trim()] = _qaIconSel;
+  save();
+  qaIconBack();
+  showToast('✅ Ícono actualizado');
+}
+function qaIconReset(){
+  if(S.catIconos) delete S.catIconos[_qaIconCat.toUpperCase().trim()];
+  save();
+  qaIconBack();
+}
+function qaIconBack(){
+  _qaRenderCats();
+  _qaShow('qa-step1');
+}
 function qaSelectCat(cat, icon){
   _qaCat = cat;
   document.getElementById('qa-step2-icon').textContent = icon;
   document.getElementById('qa-step2-cat').textContent = cat;
+  _qaSubcat = '';
+  _qaSubs = getSubcats(cat);
+  document.getElementById('qa-subcat-wrap').style.display = _qaSubs.length ? '' : 'none';
+  document.getElementById('qa-subcat-selector').innerHTML = _qaSubs.map((s,i)=>
+    `<button type="button" class="qa-chip" onclick="qaSelectSubcat(${i},this)">${esc(s)}</button>`
+  ).join('');
   const cuentas = (S.cuentas||[]).filter(c=>c.activa!==false);
-  const opciones = [{id:'efectivo',nombre:'Efectivo'}, ...cuentas];
+  const esCtaEfectivo = c => (c.nombre||'').trim().toUpperCase()==='EFECTIVO';
+  const ctaEf = cuentas.find(esCtaEfectivo);
+  const opciones = ctaEf ? [ctaEf, ...cuentas.filter(c=>c!==ctaEf)] : [{id:'efectivo',nombre:'Efectivo'}, ...cuentas];
   _qaCuenta = opciones[0]?.id;
   const sel = document.getElementById('qa-cuenta-selector');
   sel.innerHTML = opciones.map((o,i)=>
     `<button type="button" class="tipo-btn${i===0?' active':''}" onclick="qaSelectCuenta('${o.id}',this)">${esc(o.nombre)}</button>`
   ).join('');
-  document.getElementById('qa-step1').style.display = 'none';
-  document.getElementById('qa-step2').style.display = '';
+  _qaShow('qa-step2');
   document.getElementById('qa-monto').value = '';
   document.getElementById('qa-monto').focus();
+}
+function qaSelectSubcat(i, el){
+  const yaActiva = el.classList.contains('active');
+  el.parentElement.querySelectorAll('.qa-chip').forEach(b=>b.classList.remove('active'));
+  _qaSubcat = yaActiva ? '' : _qaSubs[i];
+  if(!yaActiva) el.classList.add('active');
 }
 function qaSelectCuenta(id, el){
   _qaCuenta = id;
@@ -8396,18 +8516,18 @@ function qaSelectCuenta(id, el){
   el.classList.add('active');
 }
 function qaBack(){
-  document.getElementById('qa-step1').style.display = '';
-  document.getElementById('qa-step2').style.display = 'none';
+  _qaShow('qa-step1');
 }
 function qaSave(){
   const monto = +document.getElementById('qa-monto').value || 0;
   if(!monto){ document.getElementById('qa-monto').focus(); return; }
-  const esEfectivo = _qaCuenta === 'efectivo';
+  const cta = (S.cuentas||[]).find(c=>c.id===_qaCuenta);
+  const esEfectivo = _qaCuenta === 'efectivo' || (cta && (cta.nombre||'').trim().toUpperCase()==='EFECTIVO');
   S.gastos.push({
     id: uid(), fecha: today(), descripcion: _qaCat, categoria: _qaCat, monto,
     tipo: esEfectivo ? 'efectivo' : 'debito',
-    cuentaId: esEfectivo ? null : _qaCuenta,
-    subcategoria: '', tarjetaId: null, notas: '', recurrente: false, creadoEn: new Date().toISOString()
+    cuentaId: _qaCuenta === 'efectivo' ? null : _qaCuenta,
+    subcategoria: _qaSubcat, tarjetaId: null, notas: '', recurrente: false, creadoEn: new Date().toISOString()
   });
   save();
   qaClose();
