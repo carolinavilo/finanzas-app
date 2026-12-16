@@ -1,0 +1,11 @@
+{
+  "name": "Cargar gasto",
+  "short_name": "Cargar gasto",
+  "id": "/cargar.html",
+  "start_url": "/cargar.html",
+  "scope": "/cargar.html",
+  "display": "standalone",
+  "background_color": "#f3f4f6",
+  "theme_color": "#f3f4f6",
+  "icons": [{ "src": "/icon-cargar.png", "sizes": "512x512", "type": "image/png" }]
+}

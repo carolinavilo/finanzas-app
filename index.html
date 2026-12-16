@@ -358,7 +358,7 @@ input[type=checkbox]{width:auto;margin-right:5px}
 /* ── BOTTOM SHEET (Más + Settings) ── */
 .bottom-sheet-overlay{display:none;position:fixed;inset:0;background:rgba(0,0,0,.4);z-index:200;align-items:flex-end;backdrop-filter:blur(2px)}
 .bottom-sheet-overlay.open{display:flex}
-.bottom-sheet{background:var(--sidebar);border-radius:22px 22px 0 0;width:100%;padding:16px 16px calc(16px + env(safe-area-inset-bottom, 0px));border-top:1px solid var(--border);box-shadow:0 -8px 40px rgba(0,0,0,.3)}
+.bottom-sheet{max-height:90dvh;overflow-y:auto;overscroll-behavior:contain;background:var(--sidebar);border-radius:22px 22px 0 0;width:100%;padding:16px 16px calc(16px + env(safe-area-inset-bottom, 0px));border-top:1px solid var(--border);box-shadow:0 -8px 40px rgba(0,0,0,.3)}
 .bottom-sheet-handle{width:36px;height:4px;background:var(--border);border-radius:2px;margin:0 auto 18px}
 .bs-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:12px}
 .bs-item{display:flex;flex-direction:column;align-items:center;gap:6px;padding:14px 6px;cursor:pointer;color:var(--text2);font-size:11px;font-weight:600;border-radius:14px;background:var(--card2);border:1px solid var(--border);transition:.15s;-webkit-tap-highlight-color:transparent}

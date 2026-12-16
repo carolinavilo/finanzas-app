@@ -1,0 +1,171 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover"/>
+<meta name="theme-color" content="#f3f4f6"/>
+<meta name="mobile-web-app-capable" content="yes"/>
+<meta name="apple-mobile-web-app-capable" content="yes"/>
+<meta name="apple-mobile-web-app-status-bar-style" content="default"/>
+<meta name="apple-mobile-web-app-title" content="Cargar gasto"/>
+<link rel="manifest" href="/cargar.webmanifest"/>
+<link rel="apple-touch-icon" href="/icon-cargar.png"/>
+<title>Cargar gasto</title>
+<style>
+:root{--bg:#f3f4f6;--card:#fff;--card2:#eef0f3;--text:#1a1a1a;--text2:#6b7280;--border:#e2e5ea;--accent:#685D54;--accent-light:#efedeb;--error:#b42318}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%}
+body{background:var(--bg);color:var(--text);font-family:-apple-system,'Inter',system-ui,sans-serif;overscroll-behavior:none;-webkit-user-select:none;user-select:none}
+button{font:inherit;color:inherit;border:none;background:none;cursor:pointer;touch-action:manipulation}
+button:focus-visible,input:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.pantalla{display:none;flex-direction:column;height:100dvh;max-width:460px;margin:0 auto;padding:calc(env(safe-area-inset-top) + 16px) 20px calc(env(safe-area-inset-bottom) + 18px)}
+.pantalla.activa{display:flex}
+h1{font-size:17px;font-weight:600;text-align:center;color:var(--text2)}
+.monto{flex:1;min-height:90px;display:flex;align-items:center;justify-content:center;font-size:64px;font-weight:700;letter-spacing:-2px;font-variant-numeric:tabular-nums;white-space:nowrap}
+.monto.vacio{color:#a3a9b3}
+.teclado{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:16px}
+.teclado button{height:clamp(52px,8.5dvh,70px);border-radius:18px;background:var(--card);font-size:27px;font-weight:500}
+.teclado button:active{background:var(--border)}
+.principal{width:100%;min-height:56px;border-radius:18px;background:var(--accent);color:#fff;font-size:17px;font-weight:700;flex-shrink:0}
+.principal:disabled{background:#d5d8dd;color:#6b7280}
+.cabecera{display:flex;align-items:center;gap:8px;margin-bottom:6px}
+.cabecera button{width:44px;height:44px;margin-left:-12px;font-size:24px}
+.cabecera strong{font-size:30px;letter-spacing:-1px;font-variant-numeric:tabular-nums}
+.cuerpo{flex:1;overflow-y:auto;overflow-x:hidden;margin:0 -20px;padding:0 20px 16px}
+h2{font-size:14px;font-weight:600;color:var(--text2);margin:16px 0 10px}
+.cats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.cats button{min-height:84px;border-radius:16px;background:var(--card);border:2px solid transparent;padding:8px 2px;font-size:11.5px;letter-spacing:-.1px;font-weight:600;line-height:1.2;overflow-wrap:anywhere;text-transform:capitalize}
+.cats span{display:block;font-size:26px;line-height:1.2;margin-bottom:4px}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chips button{min-height:44px;padding:8px 16px;border-radius:22px;background:var(--card);border:2px solid transparent;font-size:14px;font-weight:600}
+.cats .sel,.chips .sel{border-color:var(--accent);background:var(--accent-light)}
+.aviso{min-height:20px;margin:8px 0;text-align:center;font-size:14px;color:var(--error)}
+.centro{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:12px}
+.tilde{width:88px;height:88px;border-radius:50%;background:var(--accent);color:#fff;display:grid;place-items:center;font-size:44px}
+.centro strong{font-size:40px;letter-spacing:-1px}
+.centro p{font-size:16px;line-height:1.45;color:var(--text2)}
+input{width:100%;height:54px;border-radius:16px;border:1px solid var(--border);background:var(--card);padding:0 16px;font-size:16px;text-align:center;-webkit-user-select:text;user-select:text}
+</style>
+</head>
+<body>
+<main>
+<section class="pantalla" id="p-clave">
+  <div class="centro">
+    <h1 style="font-size:24px;color:var(--text)">Conectá tu cuenta</h1>
+    <p>Pegá la clave que generaste en tu app, en Configuración. Es una sola vez.</p>
+    <input id="clave" type="password" autocomplete="off" autocapitalize="off" aria-label="Clave" placeholder="Pegá tu clave acá"/>
+    <div class="aviso" id="aviso-clave" role="alert"></div>
+  </div>
+  <button class="principal" id="conectar">Conectar</button>
+</section>
+<section class="pantalla" id="p-monto">
+  <h1>¿Cuánto gastaste?</h1>
+  <div class="monto vacio" id="monto" aria-live="polite">$0</div>
+  <div class="teclado" id="teclado"></div>
+  <button class="principal" id="seguir" disabled>Seguir</button>
+</section>
+<section class="pantalla" id="p-detalle">
+  <div class="cabecera"><button id="volver" aria-label="Volver">←</button><strong id="resumen"></strong></div>
+  <div class="cuerpo">
+    <h2>¿En qué?</h2><div class="cats" id="cats"></div>
+    <h2>¿Con qué pagaste?</h2><div class="chips" id="medios"></div>
+    <div id="bloque-cuotas" hidden><h2>¿En cuántas cuotas?</h2><div class="chips" id="cuotas"></div></div>
+  </div>
+  <div class="aviso" id="aviso" role="alert"></div>
+  <button class="principal" id="guardar" disabled>Guardar</button>
+</section>
+<section class="pantalla" id="p-listo">
+  <div class="centro" role="status"><div class="tilde">✓</div><strong id="listo-monto"></strong><p id="listo-detalle"></p></div>
+  <button class="principal" id="otro">Cargar otro</button>
+</section>
+</main>
+<script>
+const API='https://jltforbcmffbuwfdzzzu.supabase.co/rest/v1/rpc/', KEY='sb_publishable_ZE8INf146uzDdJzBt9m5pw_ylfHXHyj';
+const ICONOS={COMIDA:'🍔',SUPERMERCADO:'🛒',TRANSPORTE:'🚌',SALUD:'💊',ROPA:'👗',ENTRETENIMIENTO:'🎬',EDUCACION:'📚','EDUCACIÓN':'📚',SERVICIOS:'💡',TECNOLOGIA:'💻','TECNOLOGÍA':'💻',VIAJES:'✈️',DEPORTE:'🏋️',HOGAR:'🏠',MASCOTA:'🐾',AHORRO:'💰',SUSCRIPCION:'📱','SUSCRIPCIÓN':'📱',SEGUROS:'🛡️',OTROS:'📦',AUTO:'🚗',INDUMENTARIA:'👔',LIMPIEZA:'🧹',GIMNASIO:'💪'};
+const $=id=>document.getElementById(id), leer=k=>{try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}};
+let clave=localStorage.getItem('carga_clave')||'', op=leer('carga_opciones'), txt='', cat=null, medio=localStorage.getItem('carga_medio'), cuotas=1, ocupado=false;
+
+function ver(id){document.querySelectorAll('.pantalla').forEach(p=>p.classList.toggle('activa',p.id===id))}
+async function rpc(fn,body){
+  const r=await fetch(API+fn,{method:'POST',headers:{apikey:KEY,'Content-Type':'application/json'},body:JSON.stringify(body),signal:AbortSignal.timeout(12000)});
+  if(!r.ok)throw new Error('http '+r.status);
+  return r.json();
+}
+// Si se abre en el mismo navegador que la app, se pueden mostrar las opciones sin clave
+function opcionesLocales(){
+  const s=leer('fz_v3'); if(!s?.catsGasto?.length)return null;
+  const ctas=(s.cuentas||[]).filter(c=>c.activa!==false&&c.nombre&&c.nombre.trim().toUpperCase()!=='EFECTIVO').map(c=>c.nombre);
+  return {categorias:s.catsGasto,medios:['Efectivo',...ctas,...(s.tarjetas||[]).filter(t=>t.nombre).map(t=>'💳 '+t.nombre)],iconos:s.catIconos||{}};
+}
+function icono(c){
+  const k=c.toUpperCase().trim();
+  return op.iconos?.[k]||ICONOS[k]||ICONOS[Object.keys(ICONOS).find(x=>k.includes(x)||x.includes(k))]||'📦';
+}
+async function traerOpciones(){
+  const r=await rpc('atajo_opciones',{p_clave:clave});
+  if(r.categorias?.[0]?.startsWith('⚠️'))return false;
+  op=r; localStorage.setItem('carga_opciones',JSON.stringify(r)); return true;
+}
+const num=()=>+txt.replace(',','.')||0;
+function fmt(t){const[e,d]=t.split(',');return '$'+(+e||0).toLocaleString('es-AR')+(d!==undefined?','+d:'')}
+function pintarMonto(){
+  $('monto').textContent=fmt(txt); $('monto').classList.toggle('vacio',!txt);
+  $('monto').style.fontSize=txt.length>9?'42px':txt.length>6?'52px':'';
+  $('seguir').disabled=num()<=0;
+}
+function tecla(k){
+  if(k==='⌫')txt=txt.slice(0,-1);
+  else if(k===','){if(!txt.includes(','))txt=(txt||'0')+','}
+  else if(txt.includes(',')?txt.split(',')[1].length<2:txt.length<10)txt=txt==='0'?k:txt+k;
+  pintarMonto();
+}
+function botones(cont,items,elegido,alTocar,armar){
+  cont.replaceChildren(...items.map(v=>{const b=document.createElement('button');b.type='button';armar(b,v);
+    b.classList.toggle('sel',v===elegido);b.setAttribute('aria-pressed',v===elegido);b.onclick=()=>alTocar(v);return b}));
+}
+function pintarDetalle(){
+  $('resumen').textContent=fmt(txt);
+  if(!op.medios.includes(medio))medio=op.medios[0];
+  botones($('cats'),op.categorias,cat,v=>{cat=v;pintarDetalle()},(b,v)=>{const s=document.createElement('span');s.textContent=icono(v);b.append(s,v.toLowerCase())});
+  botones($('medios'),op.medios,medio,v=>{medio=v;pintarDetalle()},(b,v)=>b.textContent=v);
+  const tarj=medio.startsWith('💳'); if(!tarj)cuotas=1;
+  $('bloque-cuotas').hidden=!tarj;
+  botones($('cuotas'),[1,2,3,6,9,12,18,24],cuotas,v=>{cuotas=v;pintarDetalle()},(b,v)=>b.textContent=v===1?'1 pago':v);
+  $('guardar').disabled=!cat||ocupado;
+}
+function nuevo(){txt='';cat=null;cuotas=1;$('aviso').textContent='';pintarMonto();ver(op?'p-monto':'p-clave')}
+['1','2','3','4','5','6','7','8','9',',','0','⌫'].forEach(k=>{const b=document.createElement('button');b.type='button';b.textContent=k;if(k==='⌫')b.setAttribute('aria-label','Borrar');b.onclick=()=>tecla(k);$('teclado').append(b)});
+$('seguir').onclick=()=>{pintarDetalle();ver('p-detalle')};
+$('volver').onclick=()=>ver('p-monto');
+$('otro').onclick=nuevo;
+$('conectar').onclick=async()=>{
+  clave=$('clave').value.trim(); if(!clave)return $('clave').focus();
+  $('conectar').disabled=true; $('aviso-clave').textContent='';
+  try{
+    if(await traerOpciones()){localStorage.setItem('carga_clave',clave);$('clave').value='';if(num()>0){pintarDetalle();ver('p-detalle')}else nuevo()}
+    else{clave='';$('aviso-clave').textContent='Esa clave no es correcta. Copiala de nuevo desde tu app.'}
+  }catch(e){clave='';$('aviso-clave').textContent='No hay conexión. Probá de nuevo.'}
+  $('conectar').disabled=false;
+};
+$('guardar').onclick=async()=>{
+  if(ocupado||!cat)return;
+  if(!clave)return ver('p-clave');
+  ocupado=true; $('guardar').disabled=true; $('guardar').textContent='Guardando…'; $('aviso').textContent='';
+  try{
+    const r=await rpc('atajo_cargar_gasto',{p_clave:clave,p_monto:txt.replace(/,$/,''),p_categoria:cat,p_medio:medio,p_cuotas:String(cuotas)});
+    if(r.mensaje?.startsWith('✅')){
+      localStorage.setItem('carga_medio',medio);
+      $('listo-monto').textContent=fmt(txt.replace(/,$/,''));
+      $('listo-detalle').textContent=`Guardado en ${cat.toLowerCase()} · ${medio}${cuotas>1?` en ${cuotas} cuotas`:''}`;
+      ver('p-listo');
+    }else if(r.mensaje?.includes('Clave')){clave='';localStorage.removeItem('carga_clave');$('aviso-clave').textContent='Tu clave cambió. Pegá la nueva.';ver('p-clave')}
+    else $('aviso').textContent=(r.mensaje||'No se guardó.').replace('⚠️ ','');
+  }catch(e){$('aviso').textContent=e.name==='TimeoutError'?'Tardó demasiado. Fijate en tu app si se guardó antes de repetir.':'No se pudo guardar. Revisá la conexión y probá de nuevo.'}
+  ocupado=false; $('guardar').textContent='Guardar'; $('guardar').disabled=!cat;
+};
+if(!op)op=opcionesLocales();
+nuevo();
+if(clave)traerOpciones().catch(()=>{});
+</script>
+</body>
+</html>

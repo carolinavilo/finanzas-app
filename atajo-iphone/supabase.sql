@@ -58,7 +58,7 @@ begin
       from jsonb_array_elements(coalesce(d->'tarjetas', '[]'::jsonb)) with ordinality t(v, n)
       where coalesce(t.v->>'nombre', '') <> ''
   ) m;
-  return jsonb_build_object('categorias', v_cats, 'medios', v_medios);
+  return jsonb_build_object('categorias', v_cats, 'medios', v_medios, 'iconos', coalesce(d->'catIconos', '{}'::jsonb));
 end $$;
 
 -- Guarda un gasto en la bandeja; la app lo incorpora al abrirse
