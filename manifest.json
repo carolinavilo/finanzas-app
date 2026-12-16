@@ -20,6 +20,12 @@
       "icons": [{ "src": "/icon-gasto.png", "sizes": "96x96" }]
     },
     {
+      "name": "Compra con tarjeta",
+      "short_name": "Tarjeta",
+      "url": "/?accion=compra-tarjeta",
+      "icons": [{ "src": "/icon-tarjeta.png", "sizes": "96x96" }]
+    },
+    {
       "name": "Nuevo ingreso",
       "short_name": "Ingreso",
       "url": "/?accion=ingreso",

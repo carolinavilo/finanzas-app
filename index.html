@@ -163,7 +163,7 @@ input[type=checkbox]{width:auto;margin-right:5px}
 #qa-cat-grid .mob-cat-btn{min-width:0;background:var(--card2);border:2px solid var(--border);border-radius:14px;padding:10px 4px 8px;cursor:pointer;font-size:10px;font-weight:700;color:var(--text2);text-align:center;display:flex;flex-direction:column;align-items:center;gap:3px;overflow-wrap:anywhere;line-height:1.2;-webkit-tap-highlight-color:transparent;transition:.12s}
 #qa-cat-grid .mob-cat-btn:hover{border-color:var(--accent);color:var(--accent)}
 #qa-cat-grid .mob-cat-btn .ci{font-size:20px;line-height:1}
-#qa-subcat-selector{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+#qa-subcat-selector,#qa-cuotas-selector{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
 .qa-chip{background:var(--card2);border:1.5px solid var(--border);border-radius:20px;padding:7px 12px;font-size:12px;font-weight:600;color:var(--text);cursor:pointer;max-width:100%;overflow-wrap:anywhere;-webkit-tap-highlight-color:transparent}
 .qa-chip.active{border-color:var(--accent);background:var(--accent-light);color:var(--accent)}
 #qa-cat-grid.editing .mob-cat-btn{border-style:dashed;border-color:var(--accent)}
@@ -1190,6 +1190,12 @@ input[type=checkbox]{width:auto;margin-right:5px}
       <p style="font-size:12px;color:var(--text2);margin-bottom:12px">La clave se guarda solo en este dispositivo, nunca en el servidor.</p>
       <div id="cfg-ai-key-container"></div>
     </div>
+    <div class="panel atajo-section">
+      <div class="panel-title">📲 Atajo de iPhone</div>
+      <button class="btn btn-primary btn-sm" onclick="atajoGenerarClave(this)">Generar clave</button>
+      <input type="text" readonly style="display:none;margin-top:8px;width:100%;font-size:12px" onclick="this.select()"/>
+      <small style="display:block;margin-top:6px;color:var(--text2);font-size:11px">Para cargar gastos desde el widget sin abrir la app. No la compartas.</small>
+    </div>
     <div class="panel">
       <!-- Color de acento -->
       <div class="panel-title">🎨 Color de acento</div>
@@ -1412,6 +1418,13 @@ input[type=checkbox]{width:auto;margin-right:5px}
       <button onclick="if(confirm('¿Borrar historial?')){localStorage.removeItem('fz_api_calls');renderAPIStats();}" class="btn btn-ghost btn-xs" style="font-size:10px;color:var(--accent4)">🗑 Limpiar</button>
     </div>
     <div class="bs-sep"></div>
+    <div class="atajo-section">
+      <p style="font-size:11px;font-weight:600;margin-bottom:8px;color:var(--text2);text-transform:uppercase;letter-spacing:.5px">📲 Atajo de iPhone</p>
+      <button class="btn btn-primary btn-sm" onclick="atajoGenerarClave(this)">Generar clave</button>
+      <input type="text" readonly style="display:none;margin-top:8px;width:100%;font-size:12px" onclick="this.select()"/>
+      <small style="display:block;margin-top:6px;color:var(--text2);font-size:11px">Para cargar gastos desde el widget sin abrir la app. No la compartas.</small>
+    </div>
+    <div class="bs-sep"></div>
     <div id="user-nombre-section">
       <p style="font-size:11px;font-weight:600;margin-bottom:8px;color:var(--text2);text-transform:uppercase;letter-spacing:.5px">👤 Tu nombre</p>
       <div style="display:flex;gap:8px">
@@ -1437,7 +1450,7 @@ input[type=checkbox]{width:auto;margin-right:5px}
       </div>
       <div class="mob-cat-grid" id="qa-cat-grid" style="margin-top:12px"></div>
       <div style="text-align:center;margin-top:10px">
-        <a href="javascript:void(0)" onclick="qaClose();navMob('gastos');setTimeout(()=>{const el=document.getElementById('g-desc');if(el)el.focus();},200)" style="font-size:12px;color:var(--text2)">Cargar con más detalle (cuotas, tarjeta) →</a>
+        <a href="javascript:void(0)" onclick="qaClose();navMob('gastos');setTimeout(()=>{const el=document.getElementById('g-desc');if(el)el.focus();},200)" style="font-size:12px;color:var(--text2)">Cargar con más detalle (fecha, dólares, notas) →</a>
       </div>
     </div>
     <div id="qa-step-icon" style="display:none">
@@ -1463,15 +1476,26 @@ input[type=checkbox]{width:auto;margin-right:5px}
         <span id="qa-step2-cat" style="font-size:14px;font-weight:700"></span>
       </div>
       <div style="text-align:center;padding:14px 0;border-bottom:1px solid var(--border);margin-bottom:16px">
-        <input type="number" id="qa-monto" inputmode="decimal" placeholder="0" style="border:none;background:none;outline:none;text-align:center;font-size:32px;font-weight:700;color:var(--text);width:100%"/>
+        <input type="number" id="qa-monto" inputmode="decimal" placeholder="0" oninput="_qaCuotaInfo()" style="border:none;background:none;outline:none;text-align:center;font-size:32px;font-weight:700;color:var(--text);width:100%"/>
       </div>
       <div class="form-group" id="qa-subcat-wrap" style="display:none;margin-bottom:14px">
         <label>Subcategoría</label>
         <div id="qa-subcat-selector"></div>
       </div>
       <div class="form-group" style="margin-bottom:14px">
-        <label>Cuenta</label>
+        <label>¿Con qué pagaste?</label>
         <div class="tipo-pago-selector" id="qa-cuenta-selector"></div>
+      </div>
+      <div id="qa-cuotas-wrap" style="display:none">
+        <div class="form-group" style="margin-bottom:14px">
+          <label>Cuotas</label>
+          <div id="qa-cuotas-selector"></div>
+        </div>
+        <div class="form-group" id="qa-primer-pago-wrap" style="display:none;margin-bottom:14px">
+          <label>Fecha del primer pago</label>
+          <input type="date" id="qa-primer-pago"/>
+          <small id="qa-cuota-valor" style="color:var(--text2);font-size:12px"></small>
+        </div>
       </div>
       <button class="btn btn-primary" style="width:100%;padding:13px" onclick="qaSave()">Guardar gasto</button>
     </div>
@@ -2247,6 +2271,7 @@ async function afterLogin() {
     document.getElementById('main').style.display = 'block';
     await loadSharedData();
     startApp();
+    importarGastosRapidos();
     setTimeout(()=>_syncSharedData(), 1500);
     setTimeout(loadCristianGastos, 800);
     if (_adminPollInterval) clearInterval(_adminPollInterval);
@@ -2269,6 +2294,7 @@ async function afterLogin() {
     // sb-ai-key-section eliminado del sidebar
   } else {
     // USUARIO
+    document.querySelectorAll('.atajo-section').forEach(el => el.style.display = 'none');
     if (!isMobile) document.getElementById('sidebar').style.display = 'flex';
     document.getElementById('main').style.display = 'block';
 
@@ -2726,8 +2752,9 @@ async function load(){
   if(currentUser) await _saveToSupabase();
 }
 
-let _saveTimer=null;
+let _saveTimer=null, _cambiosSinSubir=false;
 function save(){
+  _cambiosSinSubir=true;
   // Siempre sincrónico en localStorage
   try{
     const json=JSON.stringify(S);
@@ -2742,6 +2769,8 @@ function save(){
 async function _saveToSupabase(){
   if(!currentUser?.id){ console.warn('[sync] Sin usuario, no se sincroniza'); return; }
   console.log('[sync] Guardando en Supabase, user:', currentUser.id);
+  let ok=false;
+  _cambiosSinSubir=false;
   try{
     const {data,error}=await sb.from('user_data').upsert(
       {user_id:currentUser.id, data:S, updated_at:new Date().toISOString()},
@@ -2750,11 +2779,14 @@ async function _saveToSupabase(){
     if(error){
       console.error('[sync] Error upsert:', error.message, '| code:', error.code, '| hint:', error.hint);
     } else {
+      ok=true;
       console.log('[sync] Guardado en Supabase OK, rows:', data?.length);
     }
   }catch(e){ console.error('[sync] Excepción:', e.message); }
+  if(!ok) _cambiosSinSubir=true;
   // Admin: sincronizar datos compartidos
   if(userRole==='admin') _syncSharedData();
+  return ok;
 }
 
 async function _syncSharedData(){
@@ -8201,7 +8233,10 @@ function manejarURLParams(){
   try{
     const params=new URLSearchParams(window.location.search);
     const accion=params.get('accion');
-    if(accion==='gasto')navMob('gastos');
+    if(!accion)return;
+    // Sacar el parámetro para que al recargar no se vuelva a abrir
+    history.replaceState(null,'',location.pathname+location.hash);
+    if(accion==='gasto'||accion==='compra-tarjeta')qaOpen(accion==='compra-tarjeta');
     else if(accion==='ingreso')navMob('ingresos');
     else if(accion==='tarjetas')navMob('tarjetas');
   }catch(e){}
@@ -8402,7 +8437,9 @@ document.addEventListener('click', e => {
 });
 
 // ─── CARGA RÁPIDA DE GASTO ───
-let _qaCat = null, _qaCuenta = null, _qaSubcat = '', _qaSubs = [], _qaCats = [], _qaEditIconos = false, _qaIconCat = null, _qaIconSel = '';
+let _qaCat = null, _qaSubcat = '', _qaSubs = [], _qaCats = [], _qaEditIconos = false, _qaIconCat = null, _qaIconSel = '';
+let _qaMedios = [], _qaMedio = null, _qaCuotas = 1, _qaPreferirTarjeta = false;
+const QA_CUOTAS = [1,2,3,6,9,12,18,24];
 const QA_EMOJIS = {
   'Comida':['🍔','🍕','🌮','🌯','🥗','🍣','🍜','🍝','🥩','🍗','🥪','🥐','🍞','🧀','🥚','🥦','🥕','🍎','🍌','🍓','🍇','🍰','🍦','🍫','🍪','☕','🧉','🍵','🧃','🥤','🍺','🍷','🥂','🍾','🛒','🧺','🍽️','🥡'],
   'Transporte':['🚗','🚙','🏎️','🛵','🏍️','🚲','🛴','🚌','🚎','🚕','🚖','🚇','🚆','🚂','✈️','🛫','🚢','⛴️','⛽','🅿️','🛞','🔑','🚦','🛣️','🗺️','🧳'],
@@ -8428,7 +8465,8 @@ function _qaRenderCats(){
 function _qaShow(step){
   ['qa-step1','qa-step2','qa-step-icon'].forEach(id=>document.getElementById(id).style.display = id===step ? '' : 'none');
 }
-function qaOpen(){
+function qaOpen(preferirTarjeta){
+  _qaPreferirTarjeta = !!preferirTarjeta;
   _qaEditIconos = false;
   _qaRenderCats();
   _qaShow('qa-step1');
@@ -8491,17 +8529,19 @@ function qaSelectCat(cat, icon){
   document.getElementById('qa-subcat-selector').innerHTML = _qaSubs.map((s,i)=>
     `<button type="button" class="qa-chip" onclick="qaSelectSubcat(${i},this)">${esc(s)}</button>`
   ).join('');
-  const cuentas = (S.cuentas||[]).filter(c=>c.activa!==false);
-  const esCtaEfectivo = c => (c.nombre||'').trim().toUpperCase()==='EFECTIVO';
-  const ctaEf = cuentas.find(esCtaEfectivo);
-  const opciones = ctaEf ? [ctaEf, ...cuentas.filter(c=>c!==ctaEf)] : [{id:'efectivo',nombre:'Efectivo'}, ...cuentas];
-  _qaCuenta = opciones[0]?.id;
-  const sel = document.getElementById('qa-cuenta-selector');
-  sel.innerHTML = opciones.map((o,i)=>
-    `<button type="button" class="tipo-btn${i===0?' active':''}" onclick="qaSelectCuenta('${o.id}',this)">${esc(o.nombre)}</button>`
+  _qaMedios = _qaGetMedios();
+  _qaCuotas = 1;
+  document.getElementById('qa-primer-pago').value = '';
+  document.getElementById('qa-cuenta-selector').innerHTML = _qaMedios.map((m,i)=>
+    `<button type="button" class="tipo-btn" style="min-width:0;overflow-wrap:anywhere" onclick="qaSelectMedio(${i})">${m.tarjeta?'💳 ':''}${esc(m.nombre)}</button>`
   ).join('');
-  _qaShow('qa-step2');
+  document.getElementById('qa-cuotas-selector').innerHTML = QA_CUOTAS.map(n=>
+    `<button type="button" class="qa-chip" data-n="${n}" onclick="qaSelectCuotas(${n})">${n===1?'1 pago':n}</button>`
+  ).join('');
+  const iTarj = _qaPreferirTarjeta ? _qaMedios.findIndex(m=>m.tarjeta) : -1;
   document.getElementById('qa-monto').value = '';
+  qaSelectMedio(Math.max(iTarj, 0));
+  _qaShow('qa-step2');
   document.getElementById('qa-monto').focus();
 }
 function qaSelectSubcat(i, el){
@@ -8510,29 +8550,134 @@ function qaSelectSubcat(i, el){
   _qaSubcat = yaActiva ? '' : _qaSubs[i];
   if(!yaActiva) el.classList.add('active');
 }
-function qaSelectCuenta(id, el){
-  _qaCuenta = id;
-  el.parentElement.querySelectorAll('.tipo-btn').forEach(b=>b.classList.remove('active'));
-  el.classList.add('active');
+function _qaGetMedios(){
+  // El usuario invitado usa las cuentas y tarjetas compartidas por el admin
+  const compartido = k => userRole==='usuario' && _sharedData?.[k]?.length ? _sharedData[k] : (S[k]||[]);
+  const esEf = c => (c.nombre||'').trim().toUpperCase()==='EFECTIVO';
+  const cuentas = compartido('cuentas').filter(c=>c.activa!==false);
+  const ef = cuentas.find(esEf);
+  return [
+    {nombre: ef?.nombre || 'Efectivo', cuentaId: ef?.id || null, tipo:'efectivo'},
+    ...cuentas.filter(c=>c!==ef).map(c=>({nombre:c.nombre, cuentaId:c.id, tipo: esEf(c)?'efectivo':'debito'})),
+    ...compartido('tarjetas').map(t=>({nombre:t.nombre, tarjeta:t, tipo:'tarjeta'}))
+  ];
+}
+function qaSelectMedio(i){
+  _qaMedio = _qaMedios[i];
+  document.querySelectorAll('#qa-cuenta-selector .tipo-btn').forEach((b,j)=>b.classList.toggle('active', j===i));
+  const t = _qaMedio.tarjeta;
+  document.getElementById('qa-cuotas-wrap').style.display = t ? '' : 'none';
+  if(t){
+    // Próximo vencimiento de la tarjeta, igual que en el formulario completo
+    document.getElementById('qa-primer-pago').value = _qaPrimerPago(t, today());
+  }
+  qaSelectCuotas(t ? _qaCuotas : 1);
+}
+function qaSelectCuotas(n){
+  _qaCuotas = n;
+  document.querySelectorAll('#qa-cuotas-selector .qa-chip').forEach(b=>b.classList.toggle('active', +b.dataset.n===n));
+  document.getElementById('qa-primer-pago-wrap').style.display = n>1 ? '' : 'none';
+  _qaCuotaInfo();
+}
+function _qaCuotaInfo(){
+  const monto = +document.getElementById('qa-monto').value || 0;
+  document.getElementById('qa-cuota-valor').textContent =
+    _qaCuotas>1 && monto>0 ? `${_qaCuotas} cuotas de $${Math.round(monto/_qaCuotas).toLocaleString('es-AR')}` : '';
 }
 function qaBack(){
   _qaShow('qa-step1');
 }
+// Alta común para el popup y los gastos que llegan desde el atajo de iPhone
+function _qaRegistrar(medio, {id=uid(), fecha=today(), creadoEn=new Date().toISOString(), categoria, subcategoria='', monto, cuotas=1, fechaPrimerPago, notas=''}){
+  const tarjetaId = medio.tarjeta?.id || null;
+  if(tarjetaId && cuotas>1){
+    S.comprasCuotas.push({
+      id, tarjetaId, fecha, descripcion: categoria, categoria, subcategoria,
+      montoTotal: monto, cuotas, montoCuota: Math.round(monto/cuotas),
+      cuotasPagadas: 0, fechaPrimerPago, notas
+    });
+    return;
+  }
+  const cuentaId = medio.cuentaId || null;
+  const nuevo = {
+    id, fecha, descripcion: categoria, categoria, monto, tipo: medio.tipo, cuentaId,
+    subcategoria, tarjetaId, notas, recurrente: false, creadoEn
+  };
+  // Mismo comportamiento que el formulario completo: descontar saldo y sincronizar
+  const cuenta = cuentaId && (S.cuentas||[]).find(c=>c.id===cuentaId);
+  if(cuenta) cuenta.saldo = (+cuenta.saldo||0) - monto;
+  S.gastos.push(nuevo);
+  if(userRole==='usuario') syncGastoAdd(nuevo);
+}
+function _qaPrimerPago(t, desde){
+  const mes = desde.slice(0,7), venc = calcFechaVencTarjeta(t, mes);
+  return venc>=desde ? venc : calcFechaVencTarjeta(t, addMeses(mes,1));
+}
+function _qaRefrescarSeccion(){
+  const activa = document.querySelector('.section.active')?.id?.replace('section-','');
+  if(activa) renderSection(activa);
+}
 function qaSave(){
+  if(!currentUser || !_qaMedio) return;
   const monto = +document.getElementById('qa-monto').value || 0;
-  if(!monto){ document.getElementById('qa-monto').focus(); return; }
-  const cta = (S.cuentas||[]).find(c=>c.id===_qaCuenta);
-  const esEfectivo = _qaCuenta === 'efectivo' || (cta && (cta.nombre||'').trim().toUpperCase()==='EFECTIVO');
-  S.gastos.push({
-    id: uid(), fecha: today(), descripcion: _qaCat, categoria: _qaCat, monto,
-    tipo: esEfectivo ? 'efectivo' : 'debito',
-    cuentaId: _qaCuenta === 'efectivo' ? null : _qaCuenta,
-    subcategoria: _qaSubcat, tarjetaId: null, notas: '', recurrente: false, creadoEn: new Date().toISOString()
-  });
+  if(monto<=0){ document.getElementById('qa-monto').focus(); return; }
+  const fechaPrimerPago = document.getElementById('qa-primer-pago').value;
+  if(_qaMedio.tarjeta && _qaCuotas>1 && !fechaPrimerPago){ document.getElementById('qa-primer-pago').focus(); return; }
+  _qaRegistrar(_qaMedio, {categoria:_qaCat, subcategoria:_qaSubcat, monto, cuotas:_qaCuotas, fechaPrimerPago});
   save();
   qaClose();
-  refreshDashIfVisible();
+  _qaRefrescarSeccion();
   showToast('✅ Gasto guardado');
+}
+
+// ─── GASTOS DESDE EL ATAJO DE IPHONE ───
+// El atajo deja cada gasto en la tabla gastos_rapidos; acá se incorporan y se vacía la bandeja.
+let _importandoRapidos = false;
+async function importarGastosRapidos(recargar){
+  if(userRole!=='admin' || !currentUser || _importandoRapidos) return;
+  _importandoRapidos = true;
+  try{
+    const {data, error} = await sb.from('gastos_rapidos').select('*').eq('user_id', currentUser.id).order('creado_en');
+    if(error || !data?.length) return;
+    // App que quedó abierta: traer lo último antes de sumar, salvo que haya cambios sin subir
+    if(recargar && !_cambiosSinSubir) await load();
+    const yaEstan = new Set([...S.gastos, ...S.comprasCuotas].map(g=>g.id));
+    const nuevos = data.filter(g=>!yaEstan.has(g.id));
+    const medios = _qaGetMedios();
+    nuevos.forEach(g=>{
+      const norm = s => s.trim().toUpperCase();
+      const medio = medios.find(m=>norm((m.tarjeta?'💳 ':'')+m.nombre)===norm(g.medio));
+      _qaRegistrar(medio || {tipo:'efectivo'}, {
+        id: g.id, fecha: g.fecha, creadoEn: g.creado_en, categoria: g.categoria, monto: +g.monto, cuotas: g.cuotas,
+        fechaPrimerPago: medio?.tarjeta ? _qaPrimerPago(medio.tarjeta, g.fecha) : undefined,
+        notas: medio ? '' : `Pagado con ${g.medio}${g.cuotas>1?` en ${g.cuotas} cuotas`:''}`
+      });
+    });
+    if(nuevos.length){
+      save();
+      _qaRefrescarSeccion();
+      showToast(`📲 ${nuevos.length===1?'1 gasto cargado':nuevos.length+' gastos cargados'} desde el iPhone`);
+    }
+    // Vaciar la bandeja solo si los datos ya quedaron guardados en Supabase
+    if(await _saveToSupabase()) await sb.from('gastos_rapidos').delete().in('id', data.map(g=>g.id));
+  }catch(e){ console.warn('[atajo]', e.message); }
+  finally{ _importandoRapidos = false; }
+}
+document.addEventListener('visibilitychange', ()=>{
+  if(document.visibilityState==='visible' && _afterLoginDone) importarGastosRapidos(true);
+});
+async function atajoGenerarClave(btn){
+  if(!currentUser) return;
+  if(!confirm('Se crea una clave nueva para el atajo del iPhone. Si ya tenías una, deja de funcionar. ¿Seguimos?')) return;
+  const hex = b => [...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('');
+  const clave = hex(crypto.getRandomValues(new Uint8Array(24)));
+  const clave_hash = hex(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(clave)));
+  const {error} = await sb.from('atajo_claves').upsert({user_id: currentUser.id, clave_hash, creada_en: new Date().toISOString()});
+  if(error){ showToast('⚠️ No se pudo crear la clave: '+error.message, 5000); return; }
+  const campo = btn.parentElement.querySelector('input');
+  campo.value = clave; campo.style.display = ''; campo.select();
+  try{ await navigator.clipboard.writeText(clave); showToast('✅ Clave copiada. Pegala en el atajo', 4000); }
+  catch(e){ showToast('✅ Clave creada. Copiala del recuadro', 4000); }
 }
 
 document.addEventListener('DOMContentLoaded', async () => {
