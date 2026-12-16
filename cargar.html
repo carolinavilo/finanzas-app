@@ -165,6 +165,8 @@ $('guardar').onclick=async()=>{
 };
 if(!op)op=opcionesLocales();
 nuevo();
+// Categoria elegida desde el widget de la pantalla de inicio (?cat=Comida)
+{const c=new URLSearchParams(location.search).get('cat');if(c&&op?.categorias){cat=op.categorias.find(v=>v.toLowerCase()===c.toLowerCase())||null}}
 if(clave)traerOpciones().catch(()=>{});
 </script>
 </body>
